@@ -138,8 +138,9 @@ for (const worldObject of [...scene.children]) {
 scene.add(camera);
 const rodGroup=new THREE.Group();
 camera.add(rodGroup);
-const rodMat=mat(0x28251f,.3), rodHighlight=mat(0x8c7957,.28), cork=mat(0xb88d5a,.85), metal=mat(0x343e40,.25,.72);
-const darkRubber=mat(0x171d1d,.55), redFloat=mat(0xe64a35,.3), yellowFloat=mat(0xffdf72,.28), whiteFloat=mat(0xf0eee0,.35);
+rodGroup.scale.setScalar(1.04);
+const rodMat=mat(0x101820,.24,.68), rodHighlight=mat(0x263e50,.22,.72), cork=mat(0x171c20,.9), metal=mat(0x9aa8ad,.22,.82);
+const darkRubber=mat(0x090d11,.72), blueTrim=mat(0x1684b8,.24,.68), blackFloat=mat(0x151b20,.32,.38), yellowFloat=mat(0xffdf18,.3), orangeFloat=mat(0xff4b19,.25), whiteFloat=mat(0xf0eee0,.35);
 
 function rodPart(a,b,rTop,rBottom,material,group=rodGroup){
  const va=new THREE.Vector3(...a), vb=new THREE.Vector3(...b), d=new THREE.Vector3().subVectors(vb,va);
@@ -149,23 +150,27 @@ function rodPart(a,b,rTop,rBottom,material,group=rodGroup){
  group.add(mesh);return mesh;
 }
 // Handle and a tapered carbon blank, deliberately placed inside the portrait camera frame.
-rodPart([.62,-1.34,-1.48],[.52,-.76,-1.92],.072,.09,cork);
-rodPart([.52,-.76,-1.92],[.17,.30,-2.92],.012,.045,rodMat);
-rodPart([.17,.30,-2.92],[.105,.43,-3.12],.004,.012,rodHighlight);
+rodPart([.68,-1.42,-1.38],[.53,-.78,-1.88],.075,.095,cork);
+rodPart([.53,-.78,-1.88],[.17,.30,-2.92],.010,.047,rodMat);
+rodPart([.17,.30,-2.92],[.105,.43,-3.12],.0035,.011,rodHighlight);
+// Blue trim rings on the carbon blank.
+for(const t of [.18,.47,.74,.94]){const x=.53+(.17-.53)*t,y=-.78+(.30+.78)*t,z=-1.88+(-2.92+1.88)*t;const ring=new THREE.Mesh(new THREE.TorusGeometry(.026*(1-t*.55),.006,6,16),blueTrim);ring.position.set(x,y,z);ring.rotation.z=-.32;rodGroup.add(ring);}
 // Butt cap and reel seat
 const butt=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.075,12),darkRubber);
-butt.rotation.z=-.17;butt.position.set(.635,-1.34,-1.48);rodGroup.add(butt);
-const reelSeat=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,12),metal);
-reelSeat.rotation.z=-.17;reelSeat.position.set(.57,-.93,-1.79);rodGroup.add(reelSeat);
-// Spinning reel: spool, frame, stem and handle.
-const spool=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.12,18),metal);
-spool.rotation.x=Math.PI/2;spool.position.set(.49,-.99,-1.69);rodGroup.add(spool);
-const spoolLip=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,7,24),rodHighlight);
-spoolLip.position.set(.49,-.99,-1.755);rodGroup.add(spoolLip);
-const reelArm=rodPart([.56,-.92,-1.72],[.43,-.77,-1.62],.018,.018,metal);
-const handleStem=rodPart([.43,-.77,-1.62],[.31,-.77,-1.62],.014,.014,metal);
-const handleKnob=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),darkRubber);
-handleKnob.position.set(.30,-.77,-1.62);rodGroup.add(handleKnob);
+butt.rotation.z=-.17;butt.position.set(.695,-1.42,-1.38);rodGroup.add(butt);
+const reelSeat=new THREE.Mesh(new THREE.CylinderGeometry(.058,.058,.24,14),metal);
+reelSeat.rotation.z=-.17;reelSeat.position.set(.59,-1.02,-1.72);rodGroup.add(reelSeat);
+// Visible spinning reel mounted below the rod: body, spool, lip, bail wire and crank.
+const reelBody=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),darkRubber);reelBody.scale.set(.78,1.05,.72);reelBody.position.set(.49,-1.25,-1.88);rodGroup.add(reelBody);
+const reelBodyCap=new THREE.Mesh(new THREE.CylinderGeometry(.115,.13,.09,18),metal);reelBodyCap.rotation.x=Math.PI/2;reelBodyCap.position.set(.49,-1.24,-2.005);rodGroup.add(reelBodyCap);
+const spool=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.13,20),metal);spool.rotation.x=Math.PI/2;spool.position.set(.49,-1.20,-2.075);rodGroup.add(spool);
+const spoolLip=new THREE.Mesh(new THREE.TorusGeometry(.108,.012,8,28),blueTrim);spoolLip.position.set(.49,-1.20,-2.145);rodGroup.add(spoolLip);
+const spoolFace=new THREE.Mesh(new THREE.CircleGeometry(.087,24),mat(0x7d969e,.24,.78));spoolFace.position.set(.49,-1.20,-2.148);rodGroup.add(spoolFace);
+// Bail wire as a slim metallic arc.
+const bailCurve=new THREE.EllipseCurve(.49,-1.20,.145,.17,Math.PI*.18,Math.PI*1.82,false,0);const bailPts=bailCurve.getPoints(32).map(v=>new THREE.Vector3(v.x,v.y,-2.055));const bailGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bailPts),40,.008,6,false);rodGroup.add(new THREE.Mesh(bailGeo,metal));
+rodPart([.55,-1.18,-1.93],[.66,-1.02,-1.82],.022,.022,metal);
+rodPart([.66,-1.02,-1.82],[.77,-1.02,-1.82],.014,.014,metal);
+const handleKnob=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.075,4,8),darkRubber);handleKnob.rotation.z=Math.PI/2;handleKnob.position.set(.80,-1.02,-1.82);rodGroup.add(handleKnob);
 // Small line guides along the rod blank.
 for(let i=0;i<5;i++){
  const t=.18+i*.16;
@@ -175,16 +180,14 @@ for(let i=0;i<5;i++){
 }
 // The float lives in camera space so its screen position tracks the cast and the retrieve.
 const floatGroup=new THREE.Group();camera.add(floatGroup);
-const floatBody=new THREE.Mesh(new THREE.CylinderGeometry(.025,.062,.27,14),redFloat);
-floatBody.position.y=.035;floatGroup.add(floatBody);
-const floatShoulder=new THREE.Mesh(new THREE.SphereGeometry(.058,14,10),redFloat);
-floatShoulder.scale.set(1,.55,1);floatShoulder.position.y=.155;floatGroup.add(floatShoulder);
-const floatAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.17,10),yellowFloat);
-floatAntenna.position.y=.285;floatGroup.add(floatAntenna);
-const floatTip=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),whiteFloat);
-floatTip.position.y=.375;floatGroup.add(floatTip);
-const floatKeel=new THREE.Mesh(new THREE.CylinderGeometry(.009,.016,.11,8),darkRubber);
-floatKeel.position.y=-.155;floatGroup.add(floatKeel);
+const floatBody=new THREE.Mesh(new THREE.CylinderGeometry(.024,.061,.24,16),blackFloat);
+floatBody.position.y=.015;floatGroup.add(floatBody);
+const floatLower=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),yellowFloat);floatLower.scale.set(1,.62,1);floatLower.position.y=-.075;floatGroup.add(floatLower);
+const floatBand=new THREE.Mesh(new THREE.CylinderGeometry(.029,.033,.045,16),yellowFloat);floatBand.position.y=.085;floatGroup.add(floatBand);
+const floatNeck=new THREE.Mesh(new THREE.CylinderGeometry(.011,.016,.075,12),blackFloat);floatNeck.position.y=.17;floatGroup.add(floatNeck);
+const floatAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.18,12),orangeFloat);floatAntenna.position.y=.295;floatGroup.add(floatAntenna);
+const floatTip=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),orangeFloat);floatTip.position.y=.388;floatGroup.add(floatTip);
+const floatKeel=new THREE.Mesh(new THREE.CylinderGeometry(.008,.014,.12,8),darkRubber);floatKeel.position.y=-.16;floatGroup.add(floatKeel);
 // Уменьшаем весь поплавок вдвое, сохраняя точку крепления лески.
 floatGroup.scale.setScalar(0.5);
 floatGroup.visible=false;
@@ -224,7 +227,7 @@ function setState(s){
 }
 function cast(){
  if(state!=='ready'&&state!=='caught')return;
- castX=(Math.random()-.5)*.8;castY=-.98;castZ=-8.2-Math.random()*1.0;fishSide=(Math.random()-.5)*.7;
+ castX=(Math.random()-.5)*1.25;castY=.18;castZ=-10.8-Math.random()*1.2;fishSide=(Math.random()-.5)*.7;
  floatGroup.position.set(castX,castY,castZ);floatGroup.rotation.set(0,0,0);floatGroup.visible=true;fishingLine.visible=true;reelProgress=0;setState('waiting');
  rodGroup.rotation.x=-.22;setTimeout(()=>rodGroup.rotation.x=0,420);
  biteTimer=setTimeout(()=>{if(state!=='waiting')return;currentFish=fish[(Math.random()*fish.length)|0];setState('bite');},4200+Math.random()*5200);
@@ -259,9 +262,9 @@ function animate(t){
   floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.12:(state==='reeling'?Math.sin(time*4)*.045:Math.sin(time*2)*.012);
   // Before the bite, the monofilament drops from the rod tip and rests on the lake surface.
   // At the bite and during retrieval it progressively lifts and tightens.
-  const end=new THREE.Vector3(floatGroup.position.x,floatGroup.position.y+.37,floatGroup.position.z);
+  const end=new THREE.Vector3(floatGroup.position.x,floatGroup.position.y+.012,floatGroup.position.z);
   const start=rodTip;
-  const waterY=floatGroup.position.y+.045;
+  const waterY=floatGroup.position.y+.012;
   const entryU=.24;
   const tightness=state==='waiting'?0:(state==='bite'?1:THREE.MathUtils.clamp(.88+tension*.12,0,1));
   for(let i=0;i<linePointCount;i++){
