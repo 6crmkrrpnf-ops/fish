@@ -192,6 +192,39 @@ const floatKeel=new THREE.Mesh(new THREE.CylinderGeometry(.008,.014,.12,8),darkR
 floatGroup.scale.setScalar(0.5);
 floatGroup.visible=false;
 
+// Water surface effects: expanding concentric ripples and a trailing V-shaped wake.
+// They are drawn in camera space so they stay aligned with the photographed lake on mobile.
+const rippleGroup=new THREE.Group();
+camera.add(rippleGroup);
+const rippleMeshes=[];
+for(let i=0;i<3;i++){
+ const rippleMesh=new THREE.Mesh(
+  new THREE.TorusGeometry(1,.018,5,64),
+  new THREE.MeshBasicMaterial({color:0xd9f4f0,transparent:true,opacity:0,depthTest:false,side:THREE.DoubleSide})
+ );
+ rippleMesh.scale.set(.22,.075,1);
+ rippleMesh.renderOrder=18;
+ rippleGroup.add(rippleMesh);
+ rippleMeshes.push(rippleMesh);
+}
+rippleGroup.visible=false;
+
+const wakeGroup=new THREE.Group();
+camera.add(wakeGroup);
+const wakeLines=[];
+for(let side of [-1,1]){
+ const positions=new Float32Array(10*3);
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const material=new THREE.LineBasicMaterial({color:0xd8f3ef,transparent:true,opacity:.48,depthTest:false});
+ const line=new THREE.Line(geometry,material);
+ line.frustumCulled=false;
+ line.renderOrder=17;
+ wakeGroup.add(line);
+ wakeLines.push(line);
+}
+wakeGroup.visible=false;
+
 // A flexible monofilament line, updated every frame from the rod tip to the float.
 const rodTip=new THREE.Vector3(.105,.43,-3.12);
 const linePointCount=15;
@@ -245,7 +278,7 @@ function landFish(){
  const f=currentFish,grams=Math.round((f.min+Math.random()*(f.max-f.min))/10)*10,reward=Math.max(15,Math.round(f.value*grams/650));
  caught++;money+=reward;countEl.textContent=caught;moneyEl.textContent=money.toLocaleString('ru-RU')+' ₽';
  $('fishName').textContent=f.name;$('fishWeight').textContent=grams.toLocaleString('ru-RU')+' г';$('fishReward').textContent='Продажа улова: +'+reward+' ₽';
- catchLayer.style.display='flex';floatGroup.visible=false;fishingLine.visible=false;reelingHeld=false;setState('caught');
+ catchLayer.style.display='flex';floatGroup.visible=false;fishingLine.visible=false;rippleGroup.visible=false;wakeGroup.visible=false;reelingHeld=false;setState('caught');
 }
 castBtn.addEventListener('click',cast);$('continueBtn').addEventListener('click',()=>{catchLayer.style.display='none';setState('ready');});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);});
@@ -268,10 +301,43 @@ function animate(t){
   floatGroup.position.x=THREE.MathUtils.lerp(castX,0.02,retrieve*.88)+sideRun;
   floatGroup.position.z=THREE.MathUtils.lerp(castZ,-2.65,retrieve);
   let bob=Math.sin(time*2.1)*.018;
-  if(state==='bite')bob=-.18+Math.abs(Math.sin(time*10))*.12;
+  if(state==='bite')bob=-.36+Math.abs(Math.sin(time*8))*.10; // float dives below the surface, briefly flickering at the tip
   if(state==='reeling')bob=Math.sin(time*7)*.045-(reelingHeld?.025:0);
   floatGroup.position.y=THREE.MathUtils.lerp(castY,-.58,retrieve)+bob;
   floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.12:(state==='reeling'?Math.sin(time*4)*.045:Math.sin(time*2)*.012);
+
+  // The ripples stay on the water surface even while the float is pulled underwater.
+  const surfaceY=THREE.MathUtils.lerp(castY,-.58,retrieve);
+  const effectsActive=(state==='bite'||state==='reeling');
+  rippleGroup.visible=effectsActive;
+  if(effectsActive){
+   rippleGroup.position.set(floatGroup.position.x,surfaceY+.018,floatGroup.position.z+.025);
+   rippleMeshes.forEach((ring,i)=>{
+    const phase=(time*.72+i/3)%1;
+    const radius=.20+phase*.72;
+    ring.scale.set(radius,radius*.30,1);
+    ring.material.opacity=(state==='bite'?.48:.30)*(1-phase)*(.75+.25*Math.sin(time*5+i));
+    ring.rotation.z=Math.sin(time*1.4+i)*.035;
+   });
+  }
+  // When the player pulls, two bright curved wakes trail behind the moving float.
+  wakeGroup.visible=(state==='reeling'&&reelingHeld);
+  if(wakeGroup.visible){
+   wakeGroup.position.set(0,surfaceY+.026,0);
+   wakeLines.forEach((line,lineIndex)=>{
+    const side=lineIndex===0?-1:1;
+    const attr=line.geometry.attributes.position;
+    for(let j=0;j<10;j++){
+     const u=j/9;
+     attr.array[j*3]=floatGroup.position.x+side*(.025+u*.24)+Math.sin(time*8+u*5+lineIndex)*.018*u;
+     attr.array[j*3+1]=Math.sin(time*9+u*7+lineIndex)*.012*u;
+     attr.array[j*3+2]=floatGroup.position.z-u*(.55+retrieve*.45);
+    }
+    attr.needsUpdate=true;
+    line.geometry.computeBoundingSphere();
+    line.material.opacity=.42*(1-retrieve*.28);
+   });
+  }
   // Before the bite, the monofilament drops from the rod tip and rests on the lake surface.
   // At the bite and during retrieval it progressively lifts and tightens.
   // Resolve both endpoints from the live transforms: the rod tip follows the raised rod,
