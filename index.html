@@ -7,7 +7,7 @@
 <title>Русская Рыбалка — Виштынецкое озеро</title>
 <style>
 :root{--glass:rgba(9,27,31,.72);--line:rgba(255,255,255,.2);--gold:#f3cb73}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142e32;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
 #game{position:fixed;inset:0;background:#183c3d url('./vistynets-lake.jpg') center center / cover no-repeat}canvas{display:block;width:100%;height:100%}
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(5,20,23,.28),transparent 25%,transparent 65%,rgba(4,17,19,.58))}
@@ -19,9 +19,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142e32;col
 .bottom{position:fixed;z-index:5;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}
 .message{min-height:37px;width:min(440px,100%);text-align:center;padding:8px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(9px);font-size:12px;color:#f2f7f4}
 .actions{width:min(440px,100%);display:flex;gap:9px}
-button{border:0;color:white;font-weight:800;letter-spacing:.035em;font-size:13px;border-radius:14px;min-height:53px;padding:0 12px;background:linear-gradient(180deg,#32866a,#145342);box-shadow:0 4px 0 #0b342a,0 10px 22px #0004;flex:1;cursor:pointer;touch-action:manipulation}
+button{border:0;color:white;font-weight:800;letter-spacing:.035em;font-size:13px;border-radius:14px;min-height:53px;padding:0 12px;background:linear-gradient(180deg,#32866a,#145342);box-shadow:0 4px 0 #0b342a,0 10px 22px #0004;flex:1;cursor:pointer;touch-action:none;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none;}
 button.secondary{background:linear-gradient(180deg,#536a70,#2b4146);box-shadow:0 4px 0 #1b2b30,0 10px 22px #0004}
-button:disabled{opacity:.48;filter:grayscale(.4)}button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #0b342a,0 6px 14px #0004}
+button:disabled{opacity:.48;filter:grayscale(.4)}button::selection,button *::selection{background:transparent;color:inherit}button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #0b342a,0 6px 14px #0004}
 .meterWrap{width:min(440px,100%);display:none;background:rgba(4,18,22,.78);border:1px solid var(--line);border-radius:11px;padding:7px 9px}
 .meterLabel{display:flex;justify-content:space-between;font-size:10px;color:#dce8e4;margin-bottom:5px}.meter{height:8px;border-radius:8px;background:#263b3d;overflow:hidden}.meterFill{height:100%;width:30%;background:linear-gradient(90deg,#65bd83,#e5ce69,#e66e52);border-radius:8px}
 .catch{position:fixed;z-index:10;inset:0;display:none;align-items:center;justify-content:center;background:#06191bb8;backdrop-filter:blur(7px);padding:22px}
@@ -234,8 +234,11 @@ function cast(){
 }
 function strike(){if(state==='bite'){clearTimeout(biteTimer);setState('reeling');reelProgress=0;tension=.3;overTensionTime=0;}}
 actionBtn.addEventListener('click',strike);
-actionBtn.addEventListener('pointerdown',e=>{if(state==='reeling'){e.preventDefault();reelingHeld=true;}});
-['pointerup','pointercancel','pointerleave'].forEach(t=>actionBtn.addEventListener(t,()=>reelingHeld=false));
+actionBtn.addEventListener('pointerdown',e=>{if(state==='reeling'){e.preventDefault();reelingHeld=true;try{actionBtn.setPointerCapture(e.pointerId);}catch(_){}}});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>actionBtn.addEventListener(t,()=>reelingHeld=false));
+// iOS Safari: never open text selection/copy callouts on the game controls.
+document.addEventListener('selectstart',e=>{if(e.target.closest('button,.message,.pill,.hint,.zone,.meterWrap'))e.preventDefault();});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('button,.message,.pill,.hint,.zone,.meterWrap'))e.preventDefault();});
 window.addEventListener('blur',()=>reelingHeld=false);document.addEventListener('visibilitychange',()=>{if(document.hidden)reelingHeld=false;});
 function landFish(){
  const f=currentFish,grams=Math.round((f.min+Math.random()*(f.max-f.min))/10)*10,reward=Math.max(15,Math.round(f.value*grams/650));
