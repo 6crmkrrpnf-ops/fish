@@ -253,15 +253,16 @@ function animate(t){
  waterMat.uniforms.uTime.value=time;
  sparkGroup.children.forEach((g,i)=>g.material.opacity=.055+.09*(.5+.5*Math.sin(time*1.25+i)));
  if(floatGroup.visible){
-  const retrieve=Math.min(reelProgress,7.2);
-  // Reeling pulls the float toward the player; fish runs briefly pull it sideways.
-  const sideRun=state==='reeling'?Math.sin(time*2.4)*fishSide*(.25+.35*(1-tension)):0;
-  floatGroup.position.x=castX+sideRun;
-  floatGroup.position.z=castZ+retrieve*.49;
-  let bob= Math.sin(time*2.1)*.018;
+  const retrieve=THREE.MathUtils.clamp(reelProgress/7.5,0,1);
+  // Visibly bring the float from the distant cast point toward the near bank.
+  // Camera-space coordinates keep it aligned with the water view on every screen size.
+  const sideRun=state==='reeling'?Math.sin(time*2.4)*fishSide*(.25+.35*(1-tension))*(1-retrieve):0;
+  floatGroup.position.x=THREE.MathUtils.lerp(castX,0.02,retrieve*.88)+sideRun;
+  floatGroup.position.z=THREE.MathUtils.lerp(castZ,-2.65,retrieve);
+  let bob=Math.sin(time*2.1)*.018;
   if(state==='bite')bob=-.18+Math.abs(Math.sin(time*10))*.12;
   if(state==='reeling')bob=Math.sin(time*7)*.045-(reelingHeld?.025:0);
-  floatGroup.position.y=castY+bob;
+  floatGroup.position.y=THREE.MathUtils.lerp(castY,-.58,retrieve)+bob;
   floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.12:(state==='reeling'?Math.sin(time*4)*.045:Math.sin(time*2)*.012);
   // Before the bite, the monofilament drops from the rod tip and rests on the lake surface.
   // At the bite and during retrieval it progressively lifts and tightens.
