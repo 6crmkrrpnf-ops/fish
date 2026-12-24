@@ -129,6 +129,11 @@ const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.2,20,16),new THREE.MeshB
 // water highlights
 const sparkGroup=new THREE.Group();scene.add(sparkGroup);
 for(let i=0;i<72;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.12+Math.random()*.34,.012+Math.random()*.018),new THREE.MeshBasicMaterial({color:0xe4f4dd,transparent:true,opacity:.035+Math.random()*.055}));m.rotation.set(-Math.PI/2,0,(Math.random()-.5)*.24);m.position.set(-23+Math.random()*46,.145,-3-Math.random()*43);sparkGroup.add(m);}
+// Photo mode: hide every old procedural landscape object. Keep lights available
+// for the first-person rod; the lake photograph is rendered by the page background.
+for (const worldObject of [...scene.children]) {
+ if (!worldObject.isLight) worldObject.visible = false;
+}
 // First-person fishing tackle: visible rod, reel, guides, float and a connected line.
 scene.add(camera);
 const rodGroup=new THREE.Group();
@@ -180,11 +185,14 @@ const floatTip=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),whiteFloat);
 floatTip.position.y=.375;floatGroup.add(floatTip);
 const floatKeel=new THREE.Mesh(new THREE.CylinderGeometry(.009,.016,.11,8),darkRubber);
 floatKeel.position.y=-.155;floatGroup.add(floatKeel);
+// Уменьшаем весь поплавок вдвое, сохраняя точку крепления лески.
+floatGroup.scale.setScalar(0.5);
 floatGroup.visible=false;
 
 // A flexible monofilament line, updated every frame from the rod tip to the float.
 const rodTip=new THREE.Vector3(.105,.43,-3.12);
-const linePositions=new Float32Array(7*3);
+const linePointCount=15;
+const linePositions=new Float32Array(linePointCount*3);
 const lineGeometry=new THREE.BufferGeometry();
 lineGeometry.setAttribute('position',new THREE.BufferAttribute(linePositions,3));
 const lineMaterial=new THREE.LineBasicMaterial({color:0xf3f0d9,transparent:true,opacity:.88});
@@ -249,15 +257,25 @@ function animate(t){
   if(state==='reeling')bob=Math.sin(time*7)*.045-(reelingHeld?.025:0);
   floatGroup.position.y=castY+bob;
   floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.12:(state==='reeling'?Math.sin(time*4)*.045:Math.sin(time*2)*.012);
-  // Draw a slight natural sag in the line between the rod tip and the float antenna.
+  // Before the bite, the monofilament drops from the rod tip and rests on the lake surface.
+  // At the bite and during retrieval it progressively lifts and tightens.
   const end=new THREE.Vector3(floatGroup.position.x,floatGroup.position.y+.37,floatGroup.position.z);
   const start=rodTip;
-  for(let i=0;i<7;i++){
-   const u=i/6;
-   const sag=Math.sin(Math.PI*u)*(.08+(1-tension)*.12);
-   linePositions[i*3]=THREE.MathUtils.lerp(start.x,end.x,u);
-   linePositions[i*3+1]=THREE.MathUtils.lerp(start.y,end.y,u)-sag;
-   linePositions[i*3+2]=THREE.MathUtils.lerp(start.z,end.z,u);
+  const waterY=floatGroup.position.y+.045;
+  const entryU=.24;
+  const tightness=state==='waiting'?0:(state==='bite'?1:THREE.MathUtils.clamp(.88+tension*.12,0,1));
+  for(let i=0;i<linePointCount;i++){
+   const u=i/(linePointCount-1);
+   const x=THREE.MathUtils.lerp(start.x,end.x,u);
+   const z=THREE.MathUtils.lerp(start.z,end.z,u);
+   const entryY=THREE.MathUtils.lerp(start.y,waterY,Math.min(1,u/entryU));
+   const ripple=Math.sin(u*19+time*1.35)*.012;
+   const restingY=u<=entryU?entryY:waterY+ripple;
+   const tautY=THREE.MathUtils.lerp(start.y,end.y,u)-Math.sin(Math.PI*u)*(.008+(1-tension)*.018);
+   const y=THREE.MathUtils.lerp(restingY,tautY,tightness);
+   linePositions[i*3]=x;
+   linePositions[i*3+1]=y;
+   linePositions[i*3+2]=z;
   }
   lineGeometry.attributes.position.needsUpdate=true;
   lineGeometry.computeBoundingSphere();
