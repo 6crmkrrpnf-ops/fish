@@ -129,28 +129,73 @@ const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.2,20,16),new THREE.MeshB
 // water highlights
 const sparkGroup=new THREE.Group();scene.add(sparkGroup);
 for(let i=0;i<72;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.12+Math.random()*.34,.012+Math.random()*.018),new THREE.MeshBasicMaterial({color:0xe4f4dd,transparent:true,opacity:.035+Math.random()*.055}));m.rotation.set(-Math.PI/2,0,(Math.random()-.5)*.24);m.position.set(-23+Math.random()*46,.145,-3-Math.random()*43);sparkGroup.add(m);}
-// First-person rod and reel attached to camera
+// First-person fishing tackle: visible rod, reel, guides, float and a connected line.
 scene.add(camera);
-const rodGroup=new THREE.Group();camera.add(rodGroup);
-const rodMat=mat(0x33291e,.38),cork=mat(0xb88d5a),metal=mat(0x384447,.28,.65);
-const rod=new THREE.Mesh(new THREE.CylinderGeometry(.018,.052,3.8,10),rodMat);rod.rotation.z=-.43;rod.position.set(.88,-.85,-1.7);rodGroup.add(rod);
-const grip=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.5,10),cork);grip.rotation.z=-.43;grip.position.set(.7,-1.36,-1.55);rodGroup.add(grip);
-const reel=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.12,18),metal);reel.rotation.x=Math.PI/2;reel.position.set(.65,-1.1,-1.6);rodGroup.add(reel);
-const reelHandle=new THREE.Mesh(new THREE.BoxGeometry(.035,.3,.04),metal);reelHandle.position.set(.79,-1.1,-1.48);rodGroup.add(reelHandle);
-const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(.9,-.6,-1.8),new THREE.Vector3(0,0,-4)]),new THREE.LineBasicMaterial({color:0xe8e5ce,transparent:true,opacity:.75}));rodGroup.add(line);
-const floatGroup=new THREE.Group();scene.add(floatGroup);
-const floatBody=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,.42,12),mat(0xf04c35,.35));floatBody.position.y=.23;floatGroup.add(floatBody);
-const floatTip=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),mat(0xffd75a));floatTip.position.y=.45;floatGroup.add(floatTip);floatGroup.visible=false;
-// Фотореалистичный фон — вместо процедурного мультяшного ландшафта.
-// Сохраняем 3D-удочку, леску и интерактивный поплавок.
-for(const obj of scene.children){ if(obj!==camera && !obj.isLight) obj.visible=false; }
-scene.remove(floatGroup);
-camera.add(floatGroup);
-floatGroup.position.set(-.35,-1.15,-9);
+const rodGroup=new THREE.Group();
+camera.add(rodGroup);
+const rodMat=mat(0x28251f,.3), rodHighlight=mat(0x8c7957,.28), cork=mat(0xb88d5a,.85), metal=mat(0x343e40,.25,.72);
+const darkRubber=mat(0x171d1d,.55), redFloat=mat(0xe64a35,.3), yellowFloat=mat(0xffdf72,.28), whiteFloat=mat(0xf0eee0,.35);
+
+function rodPart(a,b,rTop,rBottom,material,group=rodGroup){
+ const va=new THREE.Vector3(...a), vb=new THREE.Vector3(...b), d=new THREE.Vector3().subVectors(vb,va);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBottom,d.length(),10),material);
+ mesh.position.copy(va).add(vb).multiplyScalar(.5);
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+ group.add(mesh);return mesh;
+}
+// Handle and a tapered carbon blank, deliberately placed inside the portrait camera frame.
+rodPart([.62,-1.34,-1.48],[.52,-.76,-1.92],.072,.09,cork);
+rodPart([.52,-.76,-1.92],[.17,.30,-2.92],.012,.045,rodMat);
+rodPart([.17,.30,-2.92],[.105,.43,-3.12],.004,.012,rodHighlight);
+// Butt cap and reel seat
+const butt=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.075,12),darkRubber);
+butt.rotation.z=-.17;butt.position.set(.635,-1.34,-1.48);rodGroup.add(butt);
+const reelSeat=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,12),metal);
+reelSeat.rotation.z=-.17;reelSeat.position.set(.57,-.93,-1.79);rodGroup.add(reelSeat);
+// Spinning reel: spool, frame, stem and handle.
+const spool=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.12,18),metal);
+spool.rotation.x=Math.PI/2;spool.position.set(.49,-.99,-1.69);rodGroup.add(spool);
+const spoolLip=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,7,24),rodHighlight);
+spoolLip.position.set(.49,-.99,-1.755);rodGroup.add(spoolLip);
+const reelArm=rodPart([.56,-.92,-1.72],[.43,-.77,-1.62],.018,.018,metal);
+const handleStem=rodPart([.43,-.77,-1.62],[.31,-.77,-1.62],.014,.014,metal);
+const handleKnob=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),darkRubber);
+handleKnob.position.set(.30,-.77,-1.62);rodGroup.add(handleKnob);
+// Small line guides along the rod blank.
+for(let i=0;i<5;i++){
+ const t=.18+i*.16;
+ const x=.52+(.17-.52)*t, y=-.76+(.30+.76)*t, z=-1.92+(-2.92+1.92)*t;
+ const guide=new THREE.Mesh(new THREE.TorusGeometry(.045-i*.005,.008,6,14),metal);
+ guide.position.set(x,y,z);guide.scale.set(.72,1,1);rodGroup.add(guide);
+}
+// The float lives in camera space so its screen position tracks the cast and the retrieve.
+const floatGroup=new THREE.Group();camera.add(floatGroup);
+const floatBody=new THREE.Mesh(new THREE.CylinderGeometry(.025,.062,.27,14),redFloat);
+floatBody.position.y=.035;floatGroup.add(floatBody);
+const floatShoulder=new THREE.Mesh(new THREE.SphereGeometry(.058,14,10),redFloat);
+floatShoulder.scale.set(1,.55,1);floatShoulder.position.y=.155;floatGroup.add(floatShoulder);
+const floatAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.009,.012,.17,10),yellowFloat);
+floatAntenna.position.y=.285;floatGroup.add(floatAntenna);
+const floatTip=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),whiteFloat);
+floatTip.position.y=.375;floatGroup.add(floatTip);
+const floatKeel=new THREE.Mesh(new THREE.CylinderGeometry(.009,.016,.11,8),darkRubber);
+floatKeel.position.y=-.155;floatGroup.add(floatKeel);
+floatGroup.visible=false;
+
+// A flexible monofilament line, updated every frame from the rod tip to the float.
+const rodTip=new THREE.Vector3(.105,.43,-3.12);
+const linePositions=new Float32Array(7*3);
+const lineGeometry=new THREE.BufferGeometry();
+lineGeometry.setAttribute('position',new THREE.BufferAttribute(linePositions,3));
+const lineMaterial=new THREE.LineBasicMaterial({color:0xf3f0d9,transparent:true,opacity:.88});
+const fishingLine=new THREE.Line(lineGeometry,lineMaterial);
+camera.add(fishingLine);
+fishingLine.frustumCulled=false;
 
 
 const $=id=>document.getElementById(id),countEl=$('count'),moneyEl=$('money'),hintEl=$('hint'),msgEl=$('message'),castBtn=$('castBtn'),actionBtn=$('actionBtn'),meterWrap=$('meterWrap'),meterFill=$('meterFill'),tensionLabel=$('tensionLabel'),catchLayer=$('catch');
 let state='ready',caught=0,money=0,biteTimer=null,reelProgress=0,tension=.3,reelingHeld=false,overTensionTime=0,lastTime=0;
+let castX=0,castY=-.98,castZ=-8.2,fishSide=0;
 const fish=[
  {name:'Окунь',min:180,max:950,value:95,resist:.85},
  {name:'Щука',min:700,max:5200,value:390,resist:1.35},
@@ -171,7 +216,8 @@ function setState(s){
 }
 function cast(){
  if(state!=='ready'&&state!=='caught')return;
- floatGroup.position.set((Math.random()-.5)*1.15,-1.15,-8.5-Math.random()*1.8);floatGroup.visible=true;setState('waiting');
+ castX=(Math.random()-.5)*.8;castY=-.98;castZ=-8.2-Math.random()*1.0;fishSide=(Math.random()-.5)*.7;
+ floatGroup.position.set(castX,castY,castZ);floatGroup.rotation.set(0,0,0);floatGroup.visible=true;fishingLine.visible=true;reelProgress=0;setState('waiting');
  rodGroup.rotation.x=-.22;setTimeout(()=>rodGroup.rotation.x=0,420);
  biteTimer=setTimeout(()=>{if(state!=='waiting')return;currentFish=fish[(Math.random()*fish.length)|0];setState('bite');},4200+Math.random()*5200);
 }
@@ -184,7 +230,7 @@ function landFish(){
  const f=currentFish,grams=Math.round((f.min+Math.random()*(f.max-f.min))/10)*10,reward=Math.max(15,Math.round(f.value*grams/650));
  caught++;money+=reward;countEl.textContent=caught;moneyEl.textContent=money.toLocaleString('ru-RU')+' ₽';
  $('fishName').textContent=f.name;$('fishWeight').textContent=grams.toLocaleString('ru-RU')+' г';$('fishReward').textContent='Продажа улова: +'+reward+' ₽';
- catchLayer.style.display='flex';floatGroup.visible=false;reelingHeld=false;setState('caught');
+ catchLayer.style.display='flex';floatGroup.visible=false;fishingLine.visible=false;reelingHeld=false;setState('caught');
 }
 castBtn.addEventListener('click',cast);$('continueBtn').addEventListener('click',()=>{catchLayer.style.display='none';setState('ready');});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);});
@@ -192,14 +238,37 @@ function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastTime)/1000||0,.05);lastTime=t;const time=t*.001;
  waterMat.uniforms.uTime.value=time;
  sparkGroup.children.forEach((g,i)=>g.material.opacity=.055+.09*(.5+.5*Math.sin(time*1.25+i)));
- if(floatGroup.visible){let y=-1.15+Math.sin(time*2.1)*.025;if(state==='bite')y=-1.32+Math.abs(Math.sin(time*10))*.16;if(state==='reeling')y=-1.22+Math.sin(time*7)*.07;floatGroup.position.y=y;floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.15:Math.sin(time*2)*.02;}
+ if(floatGroup.visible){
+  const retrieve=Math.min(reelProgress,7.2);
+  // Reeling pulls the float toward the player; fish runs briefly pull it sideways.
+  const sideRun=state==='reeling'?Math.sin(time*2.4)*fishSide*(.25+.35*(1-tension)):0;
+  floatGroup.position.x=castX+sideRun;
+  floatGroup.position.z=castZ+retrieve*.49;
+  let bob= Math.sin(time*2.1)*.018;
+  if(state==='bite')bob=-.18+Math.abs(Math.sin(time*10))*.12;
+  if(state==='reeling')bob=Math.sin(time*7)*.045-(reelingHeld?.025:0);
+  floatGroup.position.y=castY+bob;
+  floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.12:(state==='reeling'?Math.sin(time*4)*.045:Math.sin(time*2)*.012);
+  // Draw a slight natural sag in the line between the rod tip and the float antenna.
+  const end=new THREE.Vector3(floatGroup.position.x,floatGroup.position.y+.37,floatGroup.position.z);
+  const start=rodTip;
+  for(let i=0;i<7;i++){
+   const u=i/6;
+   const sag=Math.sin(Math.PI*u)*(.08+(1-tension)*.12);
+   linePositions[i*3]=THREE.MathUtils.lerp(start.x,end.x,u);
+   linePositions[i*3+1]=THREE.MathUtils.lerp(start.y,end.y,u)-sag;
+   linePositions[i*3+2]=THREE.MathUtils.lerp(start.z,end.z,u);
+  }
+  lineGeometry.attributes.position.needsUpdate=true;
+  lineGeometry.computeBoundingSphere();
+ }
  if(state==='reeling'){
   const resistance=(.34+.22*(.5+.5*Math.sin(time*2.0)))*currentFish.resist;
   if(reelingHeld){tension+=dt*(resistance>.55?.27:.18);if(tension<.82)reelProgress+=dt*.64;}
   else{tension-=dt*.39;reelProgress+=dt*.11;}
   tension=Math.max(.16,Math.min(1,tension));const pct=Math.round(tension*100);meterFill.style.width=pct+'%';tensionLabel.textContent=pct+'%';
   if(tension>.94)overTensionTime+=dt;else overTensionTime=Math.max(0,overTensionTime-dt*1.5);
-  if(overTensionTime>1.3){reelingHeld=false;floatGroup.visible=false;setState('ready');msgEl.textContent='Леска не выдержала! Попробуй другую проводку.';}
+  if(overTensionTime>1.3){reelingHeld=false;floatGroup.visible=false;fishingLine.visible=false;setState('ready');msgEl.textContent='Леска не выдержала! Попробуй другую проводку.';}
   else if(reelProgress>7.5)landFish();
  }
  renderer.render(scene,camera);
