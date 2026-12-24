@@ -9,7 +9,7 @@
 :root{--glass:rgba(9,27,31,.72);--line:rgba(255,255,255,.2);--gold:#f3cb73}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142e32;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
-#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#game{position:fixed;inset:0;background:#183c3d url('./vistynets-lake.jpg') center center / cover no-repeat}canvas{display:block;width:100%;height:100%}
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(5,20,23,.28),transparent 25%,transparent 65%,rgba(4,17,19,.58))}
 .topbar{position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:7px;pointer-events:none}
 .pill{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 11px;backdrop-filter:blur(10px);box-shadow:0 6px 22px #0003}
@@ -49,12 +49,12 @@ button:disabled{opacity:.48;filter:grayscale(.4)}button:active:not(:disabled){tr
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const mount=document.getElementById('game'), scene=new THREE.Scene();
-scene.background=new THREE.Color(0xa9c9c8);scene.fog=new THREE.Fog(0xa9c9c8,38,105);
+scene.background=null;
 const camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.1,220);
 camera.position.set(0,2.0,10.5);camera.lookAt(0,1.7,-16);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
+renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff4f2,0x59644a,1.45));
 const sun=new THREE.DirectionalLight(0xffe6bd,2.25);sun.position.set(-25,38,18);scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9dcbd2,.45);fill.position.set(20,12,-30);scene.add(fill);
@@ -71,20 +71,20 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,160),grass);ground.rotat
 const nearBank=new THREE.Mesh(new THREE.PlaneGeometry(70,18),sand);nearBank.rotation.x=-Math.PI/2;nearBank.position.set(0,-.08,8);scene.add(nearBank);
 // irregular lake surface shape, a stylized reconstruction inspired by the west bay
 const lakeShape=new THREE.Shape();
-lakeShape.moveTo(-25,8);
-lakeShape.bezierCurveTo(-31,0,-28,-14,-22,-25);
-lakeShape.bezierCurveTo(-17,-39,-9,-48,3,-50);
-lakeShape.bezierCurveTo(16,-53,25,-43,28,-30);
-lakeShape.bezierCurveTo(32,-17,27,-4,23,7);
-lakeShape.bezierCurveTo(17,14,7,12,-2,11);
-lakeShape.bezierCurveTo(-12,10,-20,14,-25,8);
+lakeShape.moveTo(-25,-8);
+lakeShape.bezierCurveTo(-31,0,-28,14,-22,25);
+lakeShape.bezierCurveTo(-17,39,-9,48,3,50);
+lakeShape.bezierCurveTo(16,53,25,43,28,30);
+lakeShape.bezierCurveTo(32,17,27,4,23,-7);
+lakeShape.bezierCurveTo(17,-14,7,-12,-2,-11);
+lakeShape.bezierCurveTo(-12,-10,-20,-14,-25,-8);
 const waterGeo=new THREE.ShapeGeometry(lakeShape,48);waterGeo.rotateX(-Math.PI/2);
 const waterMat=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0},uDeep:{value:new THREE.Color(0x14505b)},uShallow:{value:new THREE.Color(0x559b98)},uSun:{value:new THREE.Color(0xd5e6c6)}},
  vertexShader:`varying vec2 vUv; varying vec3 vWorld; void main(){vUv=uv; vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform float uTime;uniform vec3 uDeep;uniform vec3 uShallow;uniform vec3 uSun;varying vec2 vUv;varying vec3 vWorld;
  float wave(vec2 p){return sin(p.x*1.6+uTime*.65)*.45+sin(p.y*2.0-uTime*.48)*.35+sin((p.x+p.y)*3.2+uTime*.35)*.2;}
- void main(){float w=wave(vWorld.xz);float bands=smoothstep(-.4,.8,w);vec3 col=mix(uDeep,uShallow,bands*.36);float glint=pow(max(0.0,sin(vWorld.x*2.3+vWorld.z*1.7+uTime*.9)),24.0)*.20;col+=uSun*glint;float edge=smoothstep(0.0,1.0,abs(w));col=mix(col,uDeep,edge*.08);gl_FragColor=vec4(col,1.0);}`
+ void main(){float w=wave(vWorld.xz);float bands=smoothstep(-.4,.8,w);vec3 col=mix(uDeep,uShallow,bands*.36);float glint=pow(max(0.0,sin(vWorld.x*1.15+vWorld.z*.72+uTime*.42)),32.0)*.075;col+=uSun*glint;float edge=smoothstep(0.0,1.0,abs(w));col=mix(col,uDeep,edge*.08);gl_FragColor=vec4(col,1.0);}`
 });
 const lake=new THREE.Mesh(waterGeo,waterMat);lake.position.y=.12;scene.add(lake);
 // shallow cove patches and submerged dark contours suggest underwater shelves
@@ -108,9 +108,9 @@ for(let i=0;i<24;i++){
 for(let i=0;i<22;i++)pine(-38+i*3.6,-53+Math.random()*5,.8+Math.random()*.7);
 for(let i=0;i<7;i++)pine(7+(Math.random()-.5)*3,-27+(Math.random()-.5)*3,.45+Math.random()*.2);
 // Shore stones and reeds
-for(let i=0;i<50;i++){
- const x=-25+Math.random()*50,z=5+Math.random()*3;
- const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.42,0),rockM[(Math.random()*rockM.length)|0]);
+for(let i=0;i<38;i++){
+ const x=-25+Math.random()*50,z=4+Math.random()*1.5;
+ const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.10+Math.random()*.20,0),rockM[(Math.random()*rockM.length)|0]);
  r.position.set(x,.04,z);r.scale.y=.55;scene.add(r);
 }
 const reedMat=mat(0x71804b);
@@ -128,7 +128,7 @@ for(let i=0;i<8;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const c=new 
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.2,20,16),new THREE.MeshBasicMaterial({color:0xffe4ae}));sunDisc.position.set(-24,22,-70);scene.add(sunDisc);
 // water highlights
 const sparkGroup=new THREE.Group();scene.add(sparkGroup);
-for(let i=0;i<115;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.2+Math.random()*.65,.018+Math.random()*.035),new THREE.MeshBasicMaterial({color:0xe4f4dd,transparent:true,opacity:.09+Math.random()*.12}));m.rotation.x=-Math.PI/2;m.position.set(-23+Math.random()*46,.145,-3-Math.random()*43);sparkGroup.add(m);}
+for(let i=0;i<72;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.12+Math.random()*.34,.012+Math.random()*.018),new THREE.MeshBasicMaterial({color:0xe4f4dd,transparent:true,opacity:.035+Math.random()*.055}));m.rotation.set(-Math.PI/2,0,(Math.random()-.5)*.24);m.position.set(-23+Math.random()*46,.145,-3-Math.random()*43);sparkGroup.add(m);}
 // First-person rod and reel attached to camera
 scene.add(camera);
 const rodGroup=new THREE.Group();camera.add(rodGroup);
@@ -141,6 +141,13 @@ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Ve
 const floatGroup=new THREE.Group();scene.add(floatGroup);
 const floatBody=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,.42,12),mat(0xf04c35,.35));floatBody.position.y=.23;floatGroup.add(floatBody);
 const floatTip=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),mat(0xffd75a));floatTip.position.y=.45;floatGroup.add(floatTip);floatGroup.visible=false;
+// Фотореалистичный фон — вместо процедурного мультяшного ландшафта.
+// Сохраняем 3D-удочку, леску и интерактивный поплавок.
+for(const obj of scene.children){ if(obj!==camera && !obj.isLight) obj.visible=false; }
+scene.remove(floatGroup);
+camera.add(floatGroup);
+floatGroup.position.set(-.35,-1.15,-9);
+
 
 const $=id=>document.getElementById(id),countEl=$('count'),moneyEl=$('money'),hintEl=$('hint'),msgEl=$('message'),castBtn=$('castBtn'),actionBtn=$('actionBtn'),meterWrap=$('meterWrap'),meterFill=$('meterFill'),tensionLabel=$('tensionLabel'),catchLayer=$('catch');
 let state='ready',caught=0,money=0,biteTimer=null,reelProgress=0,tension=.3,reelingHeld=false,overTensionTime=0,lastTime=0;
@@ -164,7 +171,7 @@ function setState(s){
 }
 function cast(){
  if(state!=='ready'&&state!=='caught')return;
- floatGroup.position.set((Math.random()-.5)*3,.02,-15-Math.random()*9);floatGroup.visible=true;setState('waiting');
+ floatGroup.position.set((Math.random()-.5)*1.15,-1.15,-8.5-Math.random()*1.8);floatGroup.visible=true;setState('waiting');
  rodGroup.rotation.x=-.22;setTimeout(()=>rodGroup.rotation.x=0,420);
  biteTimer=setTimeout(()=>{if(state!=='waiting')return;currentFish=fish[(Math.random()*fish.length)|0];setState('bite');},4200+Math.random()*5200);
 }
@@ -185,7 +192,7 @@ function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-lastTime)/1000||0,.05);lastTime=t;const time=t*.001;
  waterMat.uniforms.uTime.value=time;
  sparkGroup.children.forEach((g,i)=>g.material.opacity=.055+.09*(.5+.5*Math.sin(time*1.25+i)));
- if(floatGroup.visible){let y=.23+Math.sin(time*2.1)*.025;if(state==='bite')y=.08+Math.abs(Math.sin(time*10))*.16;if(state==='reeling')y=.15+Math.sin(time*7)*.07;floatGroup.position.y=y;floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.15:Math.sin(time*2)*.02;}
+ if(floatGroup.visible){let y=-1.15+Math.sin(time*2.1)*.025;if(state==='bite')y=-1.32+Math.abs(Math.sin(time*10))*.16;if(state==='reeling')y=-1.22+Math.sin(time*7)*.07;floatGroup.position.y=y;floatGroup.rotation.z=state==='bite'?Math.sin(time*12)*.15:Math.sin(time*2)*.02;}
  if(state==='reeling'){
   const resistance=(.34+.22*(.5+.5*Math.sin(time*2.0)))*currentFish.resist;
   if(reelingHeld){tension+=dt*(resistance>.55?.27:.18);if(tension<.82)reelProgress+=dt*.64;}
